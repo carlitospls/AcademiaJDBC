@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cursos')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="titulo-seccion">🎓 Cursos</h2>
+        <a th:href="@{/cursos/nuevo}" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Añadir curso
+        </a>
+    </div>
+
+    <div th:replace="~{fragments/layout :: alertas}"></div>
+
+    <!-- Por GET: los filtros quedan en la URL y se conservan tras buscar -->
+    <form th:action="@{/cursos}" th:object="${filtro}" method="get"
+          class="card card-body shadow-sm mb-3" novalidate>
+        <div class="row g-2 align-items-start">
+            <div class="col-md-4">
+                <label for="profesorId" class="form-label">Profesor</label>
+                <select th:field="*{profesorId}" class="form-select"
+                        th:classappend="${#fields.hasErrors('profesorId')} ? 'is-invalid'">
+                    <option value="">Todos los profesores</option>
+                    <option th:each="p : ${profesores}"
+                            th:value="${p.id}"
+                            th:text="${p.nombre}">Profesor</option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{profesorId}">Error</div>
+            </div>
+            <div class="col-md-2">
+                <label for="anioDesde" class="form-label">Desde</label>
+                <input type="text" inputmode="numeric" th:field="*{anioDesde}" class="form-control"
+                       th:classappend="${#fields.hasErrors('anioDesde')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{anioDesde}">Error</div>
+            </div>
+            <div class="col-md-2">
+                <label for="anioHasta" class="form-label">Hasta</label>
+                <input type="text" inputmode="numeric" th:field="*{anioHasta}" class="form-control"
+                       th:classappend="${#fields.hasErrors('anioHasta')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{anioHasta}">Error</div>
+            </div>
+            <div class="col-md-4 d-flex gap-2 text-nowrap" style="padding-top: 2rem;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-funnel"></i> Filtrar
+                </button>
+                <a th:href="@{/cursos}" class="btn btn-outline-secondary">Limpiar</a>
+            </div>
+        </div>
+    </form>
+
+    <!-- Si hay errores en el filtro, "cursos" no está en el modelo -->
+    <th:block th:if="${cursos != null}">
+
+        <p th:if="${#lists.isEmpty(cursos)}" class="alert alert-info">
+            No hay cursos con esos filtros
+        </p>
+
+        <th:block th:unless="${#lists.isEmpty(cursos)}">
+            <p class="text-muted" th:text="|${#lists.size(cursos)} cursos encontrados|">0 cursos</p>
+
+            <table class="table table-bordered table-hover bg-white align-middle">
+                <thead class="table-dark">
+                <tr>
+                    <th>Código</th>
+                    <th>Nombre</th>
+                    <th>Profesor</th>
+                    <th>Inicio</th>
+                    <th class="col-accion">Editar</th>
+                    <th class="col-accion">Borrar</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${cursos}">
+                    <td th:text="${c.codigo}">Código</td>
+                    <td th:text="${c.nombre}">Nombre</td>
+                    <td th:text="${c.profesorNombre}">Profesor</td>
+                    <td th:text="${#temporals.format(c.fechaInicio, 'dd/MM/yyyy')}">01/01/2000</td>
+                    <td>
+                        <a th:href="@{/cursos/editar/{codigo}(codigo=${c.codigo})}"
+                           class="btn btn-warning btn-sm" title="Editar">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </td>
+                    <td>
+                        <form th:action="@{/cursos/borrar/{codigo}(codigo=${c.codigo})}" method="post"
+                              onsubmit="return confirm('¿Seguro que quieres borrar este curso?');">
+                            <button type="submit" class="btn btn-danger btn-sm" title="Borrar">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </th:block>
+    </th:block>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
