@@ -1,5 +1,6 @@
 package es.daw.academiajdbc.repository;
 
+import es.daw.academiajdbc.dto.EstadisticaProfesorDto;
 import es.daw.academiajdbc.exception.AccesoDatosException;
 import es.daw.academiajdbc.model.Profesor;
 import lombok.RequiredArgsConstructor;
@@ -94,6 +95,38 @@ public class ProfesorRepositoryJdbc implements ProfesorRepository {
             throw new AccesoDatosException("Error al borrar el profesor " + id, e);
         }
     }
+
+    @Override
+    public List<EstadisticaProfesorDto> findEstadisticas() {
+        // El LEFT JOIN incluye también a los autores sin libros. Para ellos,
+        // COUNT(l.id) da 0 (no cuenta los NULL), pero SUM(l.ejemplares) da NULL
+        // porque no hay ningún valor que sumar. COALESCE lo sustituye por 0.
+        String sql = """
+            
+                SELECT p.nombre,
+                             COUNT(c.id) AS num_cursos,
+                             COALESCE(SUM(c.plazas), 0) AS total_plazas
+                             FROM profesor p
+                             LEFT JOIN curso c ON c.profesor_id = p.id
+                             GROUP BY p.id, p.nombre
+                             ORDER BY p.nombre
+            """;
+        List<EstadisticaProfesorDto> estadisticas = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                estadisticas.add(new EstadisticaProfesorDto(
+                        rs.getString("nombre"),
+                        rs.getInt("num_cursos"),
+                        rs.getInt("total_plazas")));
+            }
+        } catch (SQLException e) {
+            throw new AccesoDatosException("Error al obtener las estadísticas", e);
+        }
+        return estadisticas;
+    }
+
 
     private Profesor mapRow(ResultSet rs) throws SQLException {
         return new Profesor(rs.getInt("id"), rs.getString("nombre"));

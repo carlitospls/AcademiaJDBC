@@ -18,6 +18,7 @@ public class CursoMapper {
         dto.setProfesorId(curso.getProfesor().getId());
         dto.setProfesorNombre(curso.getProfesor().getNombre());
         dto.setFechaInicio(curso.getFechaInicio());
+        dto.setPlazas(curso.getPlazas());
         return dto;
     }
 
@@ -29,6 +30,6 @@ public class CursoMapper {
      */
     public Curso toModelEntity(CursoDto dto) {
         Profesor profesor = new Profesor(dto.getProfesorId(), null);
-        return new Curso(null, dto.getCodigo(), dto.getNombre(), profesor, dto.getFechaInicio());
+        return new Curso(null, dto.getCodigo(), dto.getNombre(), profesor, dto.getFechaInicio(), dto.getPlazas());
     }
 }

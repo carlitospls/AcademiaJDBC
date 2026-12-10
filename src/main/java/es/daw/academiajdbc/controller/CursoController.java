@@ -4,6 +4,7 @@ import es.daw.academiajdbc.dto.ProfesorDto;
 import es.daw.academiajdbc.dto.FiltroCursosDto;
 import es.daw.academiajdbc.dto.CursoDto;
 import es.daw.academiajdbc.exception.CodigoDuplicadoException;
+import es.daw.academiajdbc.exception.NoHayPlazasException;
 import es.daw.academiajdbc.mapper.ProfesorMapper;
 import es.daw.academiajdbc.mapper.CursoMapper;
 import es.daw.academiajdbc.model.Curso;
@@ -45,13 +46,14 @@ public class CursoController {
 
         Integer desde = filtro.getAnioDesde();
         Integer hasta = filtro.getAnioHasta();
+        boolean antiguos = filtro.isAntiguos();
         if (desde != null && hasta != null && hasta < desde) {
             result.rejectValue("anioHasta", "filtro.rango.invalido");
         }
 
         // Con errores no se añade "cursos": la vista no muestra la tabla
         if (!result.hasErrors()) {
-            List<CursoDto> cursos = cursoService.buscar(filtro.getProfesorId(), desde, hasta).stream()
+            List<CursoDto> cursos = cursoService.buscar(filtro.getProfesorId(), desde, hasta,filtro.getNombre(),filtro.getLimite(), filtro.getOrden(), antiguos).stream()
                     .map(cursoMapper::toDto)
                     .toList();
             model.addAttribute("cursos", cursos);
@@ -108,6 +110,19 @@ public class CursoController {
                          RedirectAttributes redirectAttributes) {
         cursoService.borrar(codigo);
         redirectAttributes.addFlashAttribute("mensaje", "Curso con código " + codigo + " borrado");
+        return "redirect:/cursos";
+    }
+    @PostMapping("/matricular/{codigo}")
+    public String matricular(@PathVariable String codigo,
+                         RedirectAttributes redirectAttributes) {
+
+        try {
+            Curso curso = cursoService.matricular(codigo);
+            redirectAttributes.addFlashAttribute("mensaje", "Matrícula en " + curso.getNombre() + " realizada. Quedan "+ curso.getPlazas() +" libres");
+        }catch (NoHayPlazasException e) {
+            redirectAttributes.addFlashAttribute("error",e.getMessage());
+        }
+
         return "redirect:/cursos";
     }
 }

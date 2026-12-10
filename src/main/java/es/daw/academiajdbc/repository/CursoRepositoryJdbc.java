@@ -22,7 +22,7 @@ public class CursoRepositoryJdbc implements CursoRepository {
      * Los alias p_id y p_nombre evitan la ambigüedad con el id del curso.
      */
     private static final String SELECT_BASE = """
-            SELECT c.id, c.codigo, c.nombre, c.fecha_inicio,
+            SELECT c.id, c.codigo, c.nombre, c.fecha_inicio, c.plazas,
                    p.id AS p_id, p.nombre AS p_nombre
             FROM curso c
             JOIN profesor p ON c.profesor_id = p.id
@@ -79,8 +79,8 @@ public class CursoRepositoryJdbc implements CursoRepository {
     @Override
     public void save(Curso curso) {
         String sql = """
-                INSERT INTO curso (codigo, nombre, profesor_id, fecha_inicio)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO curso (codigo, nombre, profesor_id, fecha_inicio, plazas)
+                VALUES (?, ?, ?, ?, ?)
                 """;
         try (Connection con = dataSource.getConnection();
              PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -88,6 +88,7 @@ public class CursoRepositoryJdbc implements CursoRepository {
             ps.setString(2, curso.getNombre());
             ps.setInt(3, curso.getProfesor().getId());
             ps.setObject(4, curso.getFechaInicio());   // LocalDate → DATE
+            ps.setInt(5, curso.getPlazas());
             ps.executeUpdate();
 
             try (ResultSet claves = ps.getGeneratedKeys()) {
@@ -105,7 +106,7 @@ public class CursoRepositoryJdbc implements CursoRepository {
     public void update(Curso curso) {
         String sql = """
                 UPDATE curso
-                SET nombre = ?, profesor_id = ?, fecha_inicio = ?
+                SET nombre = ?, profesor_id = ?, fecha_inicio = ?, plazas = ?
                 WHERE id = ?
                 """;
         try (Connection con = dataSource.getConnection();
@@ -113,7 +114,8 @@ public class CursoRepositoryJdbc implements CursoRepository {
             ps.setString(1, curso.getNombre());
             ps.setInt(2, curso.getProfesor().getId());
             ps.setObject(3, curso.getFechaInicio());
-            ps.setInt(4, curso.getId());
+            ps.setInt(4, curso.getPlazas());
+            ps.setInt(5, curso.getId());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new AccesoDatosException("Error al actualizar el curso " + curso.getCodigo(), e);
@@ -156,6 +158,7 @@ public class CursoRepositoryJdbc implements CursoRepository {
                 rs.getString("nombre"),
                 profesor,
                 // getObject con el tipo: convierte DATE directamente a LocalDate
-                rs.getObject("fecha_inicio", LocalDate.class));
+                rs.getObject("fecha_inicio", LocalDate.class),
+                rs.getInt("plazas"));
     }
 }

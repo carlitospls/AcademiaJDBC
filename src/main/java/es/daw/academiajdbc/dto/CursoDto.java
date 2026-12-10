@@ -43,4 +43,9 @@ public class CursoDto {
     @PastOrPresent(message = "{curso.fecha.futura}")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fechaInicio;
+
+    @NotNull(message = "{curso.plazas.obligatorias}")
+    @Min(value = 0, message = "El valor debe estar entre 0 y 30")
+    @Max(value = 30, message = "El valor debe estar entre 0 y 30")
+    private Integer plazas;
 }

@@ -1,6 +1,7 @@
 package es.daw.academiajdbc.service;
 
 import es.daw.academiajdbc.exception.CodigoDuplicadoException;
+import es.daw.academiajdbc.exception.NoHayPlazasException;
 import es.daw.academiajdbc.exception.RecursoNoEncontradoException;
 import es.daw.academiajdbc.model.Profesor;
 import es.daw.academiajdbc.model.Curso;
@@ -9,7 +10,10 @@ import es.daw.academiajdbc.repository.CursoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -22,11 +26,30 @@ public class CursoService {
 
     /** Todos los filtros son opcionales. */
     /** Todos los filtros son opcionales: si llega null, ese filtro no se aplica. */
-    public List<Curso> buscar(Integer profesorId, Integer anioDesde, Integer anioHasta) {
+    public List<Curso> buscar(Integer profesorId, Integer anioDesde, Integer anioHasta, String nombre, Integer limite, String orden, Boolean antiguos) {
+
+        LocalDate fechaAntiguos = LocalDate.now().minusYears(5);
+        if (limite == null){
+            limite = cursoRepository.findAll().size();
+        }
+
+        Comparator<Curso> comparador;
+
+        if("nombre".equalsIgnoreCase(orden)){
+            comparador = Comparator.comparing(Curso::getNombre);
+        }else if("plazas".equalsIgnoreCase(orden)){
+            comparador = Comparator.comparing(Curso::getPlazas).thenComparing(Curso::getNombre);
+        }else {
+            comparador = Comparator.comparing(Curso::getFechaInicio).reversed();
+        }
+
         return cursoRepository.findAll().stream()
                 .filter(c -> profesorId == null || c.getProfesor().getId().equals(profesorId))
                 .filter(c -> anioDesde == null || c.getFechaInicio().getYear() >= anioDesde)
                 .filter(c -> anioHasta == null || c.getFechaInicio().getYear() <= anioHasta)
+                .filter( c -> nombre == null || c.getNombre().toLowerCase().contains(nombre.toLowerCase()))
+                .filter(c -> !antiguos || c.getFechaInicio().isBefore(fechaAntiguos))
+                .sorted(comparador).limit(limite)
                 .toList();
     }
 
@@ -63,6 +86,21 @@ public class CursoService {
         cursoRepository.delete(curso.getId());
     }
 
+    public Curso matricular(String codigo) {
+        Curso curso = buscarPorCodigo(codigo);
+
+        if(curso.getPlazas()<=0){
+            throw new NoHayPlazasException(curso.getNombre());
+        }
+
+        curso.setPlazas(curso.getPlazas() - 1);
+
+        cursoRepository.update(curso);
+
+        return curso;
+
+    }
+
     // Reglas comunes a crear y actualizar
     private void prepararParaGuardar(Curso curso) {
         curso.setNombre(curso.getNombre().trim());
@@ -74,4 +112,6 @@ public class CursoService {
                         "No existe el profesor indicado"));
         curso.setProfesor(profesor);   // ahora lleva también el nombre
     }
+
+
 }

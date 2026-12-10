@@ -49,6 +49,35 @@
                 <a th:href="@{/cursos}" class="btn btn-outline-secondary">Limpiar</a>
             </div>
         </div>
+        <!-- Nuevos filtros-->
+        <div th:fragment="camposFiltro" class="row g-2 align-items-start mt-1">
+            <div class="col-md-4">
+                <label for="nombre" class="form-label">Nombre</label>
+                <input type="text" th:field="*{nombre}" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <label for="limite" class="form-label">Mostrar</label>
+                <input type="text" inputmode="numeric" th:field="*{limite}" class="form-control"
+                       th:classappend="${#fields.hasErrors('limite')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{limite}">Error</div>
+            </div>
+            <div class="col-md-3">
+                <label for="orden" class="form-label">Ordenar por</label>
+                <select th:field="*{orden}" class="form-select">
+                    <option value="fecha">Fecha</option>
+                    <option value="nombre">Nombre</option>
+                    <option value="plazas">Plazas</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-center" style="padding-top: 2rem;">
+                <div class="form-check">
+                    <input type="checkbox" th:field="*{antiguos}" class="form-check-input">
+                    <label class="form-check-label" th:for="${#ids.prev('antiguos')}">
+                        Antiguos
+                    </label>
+                </div>
+            </div>
+        </div>
     </form>
 
     <!-- Si hay errores en el filtro, "cursos" no está en el modelo -->
@@ -68,8 +97,11 @@
                     <th>Nombre</th>
                     <th>Profesor</th>
                     <th>Inicio</th>
+                    <th>Plazas</th>
                     <th class="col-accion">Editar</th>
                     <th class="col-accion">Borrar</th>
+                    <th class="col-accion">Matricular</th>
+
                 </tr>
                 </thead>
                 <tbody>
@@ -78,6 +110,8 @@
                     <td th:text="${c.nombre}">Nombre</td>
                     <td th:text="${c.profesorNombre}">Profesor</td>
                     <td th:text="${#temporals.format(c.fechaInicio, 'dd/MM/yyyy')}">01/01/2000</td>
+                    <td th:text="${c.plazas == 0} ? 'Completo': ${c.plazas}">Nombre</td>
+
                     <td>
                         <a th:href="@{/cursos/editar/{codigo}(codigo=${c.codigo})}"
                            class="btn btn-warning btn-sm" title="Editar">
@@ -92,6 +126,15 @@
                             </button>
                         </form>
                     </td>
+                    <td>
+                        <form th:action="@{/cursos/matricular/{codigo}(codigo=${c.codigo})}" method="post"
+                              onsubmit="return confirm('¿Seguro que quieres matricular en este curso?');">
+                            <button type="submit" class="btn btn-primary" title="Matricular">
+                                <i class="bi bi-person-add"></i>
+                            </button>
+                        </form>
+                    </td>
+
                 </tr>
                 </tbody>
             </table>

@@ -15,7 +15,8 @@ CREATE TABLE curso (
                        nombre            VARCHAR(150) NOT NULL,
                        profesor_id          INT          NOT NULL,
                        fecha_inicio DATE         NOT NULL,
-                       CONSTRAINT uq_curso_codigo UNIQUE (codigo),
+                       plazas               INT NOT NULL,
+                           CONSTRAINT uq_curso_codigo UNIQUE (codigo),
     -- ON DELETE CASCADE: al borrar un profesor, la BD borra también sus cursos.
     -- Sin esta cláusula, el DELETE de un profesor con cursos daría un error de integridad.
                        CONSTRAINT fk_curso_profesor

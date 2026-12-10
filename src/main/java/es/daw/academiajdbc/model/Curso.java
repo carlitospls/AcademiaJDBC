@@ -25,4 +25,6 @@ public class Curso {
     private String nombre;
     private Profesor profesor;
     private LocalDate fechaInicio;
+    private Integer plazas;
+
 }

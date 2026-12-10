@@ -16,10 +16,10 @@
         </tr>
         </thead>
         <tbody>
-        <tr>
-            <td>Profesor</td>
-            <td>0</td>
-            <td>0</td>
+        <tr th:each="e : ${estadisticas}">
+            <td th:text="${e.nombre}">Autor</td>
+            <td th:text="${e.getNumCursos() == 0} ? 'Sin cursos' : ${e.numCursos}">0</td>
+            <td th:text="${e.totalPlazas}">0</td>
         </tr>
         </tbody>
     </table>
