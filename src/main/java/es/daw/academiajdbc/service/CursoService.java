@@ -3,6 +3,7 @@ package es.daw.academiajdbc.service;
 import es.daw.academiajdbc.exception.CodigoDuplicadoException;
 import es.daw.academiajdbc.exception.NoHayPlazasException;
 import es.daw.academiajdbc.exception.RecursoNoEncontradoException;
+import es.daw.academiajdbc.exception.SinMatriculasException;
 import es.daw.academiajdbc.model.Profesor;
 import es.daw.academiajdbc.model.Curso;
 import es.daw.academiajdbc.repository.ProfesorRepository;
@@ -26,7 +27,7 @@ public class CursoService {
 
     /** Todos los filtros son opcionales. */
     /** Todos los filtros son opcionales: si llega null, ese filtro no se aplica. */
-    public List<Curso> buscar(Integer profesorId, Integer anioDesde, Integer anioHasta, String nombre, Integer limite, String orden, Boolean antiguos) {
+    public List<Curso> buscar(Integer profesorId, Integer anioDesde, Integer anioHasta, String nombre, Integer limite, String orden, boolean antiguos, boolean conPlaza) {
 
         LocalDate fechaAntiguos = LocalDate.now().minusYears(5);
         if (limite == null){
@@ -49,6 +50,7 @@ public class CursoService {
                 .filter(c -> anioHasta == null || c.getFechaInicio().getYear() <= anioHasta)
                 .filter( c -> nombre == null || c.getNombre().toLowerCase().contains(nombre.toLowerCase()))
                 .filter(c -> !antiguos || c.getFechaInicio().isBefore(fechaAntiguos))
+                .filter(c -> !conPlaza || c.getPlazas() >= 1)
                 .sorted(comparador).limit(limite)
                 .toList();
     }
@@ -94,6 +96,20 @@ public class CursoService {
         }
 
         curso.setPlazas(curso.getPlazas() - 1);
+
+        cursoRepository.update(curso);
+
+        return curso;
+
+    }
+    public Curso anular(String codigo) {
+        Curso curso = buscarPorCodigo(codigo);
+
+        if(curso.getPlazas()>=30){
+            throw new SinMatriculasException(curso.getNombre());
+        }
+
+        curso.setPlazas(curso.getPlazas() + 1);
 
         cursoRepository.update(curso);
 

@@ -5,6 +5,7 @@ import es.daw.academiajdbc.dto.FiltroCursosDto;
 import es.daw.academiajdbc.dto.CursoDto;
 import es.daw.academiajdbc.exception.CodigoDuplicadoException;
 import es.daw.academiajdbc.exception.NoHayPlazasException;
+import es.daw.academiajdbc.exception.SinMatriculasException;
 import es.daw.academiajdbc.mapper.ProfesorMapper;
 import es.daw.academiajdbc.mapper.CursoMapper;
 import es.daw.academiajdbc.model.Curso;
@@ -53,7 +54,7 @@ public class CursoController {
 
         // Con errores no se añade "cursos": la vista no muestra la tabla
         if (!result.hasErrors()) {
-            List<CursoDto> cursos = cursoService.buscar(filtro.getProfesorId(), desde, hasta,filtro.getNombre(),filtro.getLimite(), filtro.getOrden(), antiguos).stream()
+            List<CursoDto> cursos = cursoService.buscar(filtro.getProfesorId(), desde, hasta,filtro.getNombre(),filtro.getLimite(), filtro.getOrden(), antiguos, filtro.isConPlazas()).stream()
                     .map(cursoMapper::toDto)
                     .toList();
             model.addAttribute("cursos", cursos);
@@ -120,6 +121,19 @@ public class CursoController {
             Curso curso = cursoService.matricular(codigo);
             redirectAttributes.addFlashAttribute("mensaje", "Matrícula en " + curso.getNombre() + " realizada. Quedan "+ curso.getPlazas() +" libres");
         }catch (NoHayPlazasException e) {
+            redirectAttributes.addFlashAttribute("error",e.getMessage());
+        }
+
+        return "redirect:/cursos";
+    }
+    @PostMapping("/anular/{codigo}")
+    public String anular(@PathVariable String codigo,
+                             RedirectAttributes redirectAttributes) {
+
+        try {
+            Curso curso = cursoService.anular(codigo);
+            redirectAttributes.addFlashAttribute("mensaje", "Anulada una matrícula en " + curso.getNombre() + ". Quedan "+ curso.getPlazas() +"plazas libres");
+        }catch (SinMatriculasException e) {
             redirectAttributes.addFlashAttribute("error",e.getMessage());
         }
 

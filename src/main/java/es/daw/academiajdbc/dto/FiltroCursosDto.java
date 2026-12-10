@@ -30,5 +30,8 @@ public class FiltroCursosDto {
 
     private boolean antiguos;
 
+    private boolean conPlazas;
+
+
 
 }
